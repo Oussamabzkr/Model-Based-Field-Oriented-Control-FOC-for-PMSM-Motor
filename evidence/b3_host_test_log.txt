@@ -1,0 +1,13 @@
+./test_foc ../simulink/foc_ref_trace.csv ../evidence/c_closed_loop_trace.csv
+[PASS] test_clarke
+[PASS] test_park_roundtrip
+[PASS] test_pi_antiwindup
+[PASS] test_svpwm
+Simulink CSV trace replay (3001 samples):
+  iq_ref max err = 0.000000 A (0.0000% FS)
+  vd     max err = 0.000001 V (0.0000% FS)
+  vq     max err = 0.000055 V (0.0004% FS)
+  duty   max err = 0.000004 - (0.0004% FS)
+[PASS] test_simulink_csv_comparison (all outputs <= 1.0% FS)
+
+ALL STEP B3 HOST TESTS PASSED!

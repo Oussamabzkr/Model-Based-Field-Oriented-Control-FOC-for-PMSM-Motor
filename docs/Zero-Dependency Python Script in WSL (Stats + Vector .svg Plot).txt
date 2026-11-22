@@ -1,0 +1,61 @@
+python3 - << 'EOF'
+import csv
+
+with open("../simulink/.csv") as f:
+    sim_by_tick = {round(float(r["time_s"]) / 50e-6): r for r in csv.DictReader(f)}
+
+with open("../evidence/stm32_hil_trace.csv") as f:
+    raw_lines = f.readlines()
+
+for l in raw_lines:
+    if l.startswith("#"):
+        print(l.strip())
+
+hw_rows = list(csv.DictReader([l for l in raw_lines if not l.startswith("#")]))
+
+fs = {"wm": 150.0, "iq": 5.0, "id": 5.0, "vd": 13.8564, "vq": 13.8564}
+max_err = {k: 0.0 for k in fs}
+pairs = []
+
+for h in hw_rows:
+    tick = round(float(h["time_s"]) / 50e-6)
+    s = sim_by_tick.get(tick)
+    if s:
+        pairs.append((float(h["time_s"]), s, h))
+        for k in fs:
+            err = abs(float(s[k]) - float(h[k]))
+            if err > max_err[k]:
+                max_err[k] = err
+
+print(f"\nMatched {len(pairs)} samples (Simulink vs STM32F407 On-Chip HIL):")
+for k, fsv in fs.items():
+    print(f"  {k:4s} max err = {max_err[k]:.6f} ({100.0 * max_err[k] / fsv:.4f}% FS)")
+
+# Generate clean 3-panel SVG overlay plot (no third-party packages required)
+W, H = 900, 720
+panels = [
+    ("Speed wm [rad/s]", "wm", -10.0, 170.0),
+    ("q-Axis Current iq [A]", "iq", -0.5, 5.5),
+    ("q-Axis Voltage vq [V]", "vq", -2.0, 16.0),
+]
+svg = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" style="background:#fff;font-family:sans-serif">']
+for idx, (label, key, ymin, ymax) in enumerate(panels):
+    x0, y0, pw, ph = 80, 30 + idx * 230, 790, 185
+    svg.append(f'<rect x="{x0}" y="{y0}" width="{pw}" height="{ph}" fill="#fafafa" stroke="#ccc"/>')
+    svg.append(f'<text x="{x0+10}" y="{y0+18}" font-size="13" font-weight="bold">{label} (Simulink=black, STM32F407=red dashed)</text>')
+    def pts(is_hw):
+        out = []
+        for t, s, h in pairs:
+            val = float(h[key] if is_hw else s[key])
+            px = x0 + (t / 0.15) * pw
+            py = y0 + ph - ((val - ymin) / (ymax - ymin)) * ph
+            out.append(f"{px:.1f},{py:.1f}")
+        return " ".join(out)
+    svg.append(f'<polyline fill="none" stroke="#111" stroke-width="2" points="{pts(False)}"/>')
+    svg.append(f'<polyline fill="none" stroke="#e11" stroke-width="1.8" stroke-dasharray="6,4" points="{pts(True)}"/>')
+svg.append("</svg>")
+
+with open("../evidence/b6_simulink_vs_stm32_overlay.svg", "w") as out_f:
+    out_f.write("\n".join(svg))
+print("\nSaved ../evidence/b6_simulink_vs_stm32_overlay.svg")
+EOF

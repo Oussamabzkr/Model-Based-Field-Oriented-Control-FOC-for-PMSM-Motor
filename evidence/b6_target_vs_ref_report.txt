@@ -1,0 +1,11 @@
+# DWT_CTRL_CYC=891 DWT_CTRL_MAX_CYC=920 DWT_PLANT_CYC=801 PWM_PERIOD_CYC=8400
+# TRACE_END
+
+Aligned Target-vs-Reference Comparison (300 samples):
+  wm   max err = 0.000089 (0.0001% FS)
+  iq   max err = 0.000022 (0.0004% FS)
+  id   max err = 0.000005 (0.0001% FS)
+  vd   max err = 0.000011 (0.0001% FS)
+  vq   max err = 0.000083 (0.0006% FS)
+
+Saved ../evidence/b6_simulink_vs_stm32_overlay.svg

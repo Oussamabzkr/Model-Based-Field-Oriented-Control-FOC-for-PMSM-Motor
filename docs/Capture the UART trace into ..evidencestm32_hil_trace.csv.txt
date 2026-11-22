@@ -1,0 +1,20 @@
+mkdir -p ../evidence
+powershell.exe -NoProfile -Command '
+  $port = New-Object System.IO.Ports.SerialPort "COM6",115200,"None",8,"One";
+  $port.ReadTimeout = 3000;
+  $port.Open();
+  $out = @();
+  Write-Host "Listening on COM5... Press RESET on the STM32F407 board now.";
+  while ($true) {
+    try {
+      $line = $port.ReadLine().TrimEnd("`r");
+      Write-Host $line;
+      $out += $line;
+      if ($line -match "# TRACE_END") { break }
+    } catch {
+      Write-Host "Waiting for board reset...";
+    }
+  }
+  $port.Close();
+  [System.IO.File]::WriteAllLines("C:\Users\hp\Desktop\foc-pmsm\evidence\stm32_hil_trace.csv", $out);
+'
