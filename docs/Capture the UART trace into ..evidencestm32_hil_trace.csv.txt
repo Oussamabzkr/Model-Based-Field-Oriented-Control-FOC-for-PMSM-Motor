@@ -4,7 +4,7 @@ powershell.exe -NoProfile -Command '
   $port.ReadTimeout = 3000;
   $port.Open();
   $out = @();
-  Write-Host "Listening on COM5... Press RESET on the STM32F407 board now.";
+  Write-Host "Listening on COM6... Press RESET on the STM32F407 board now.";
   while ($true) {
     try {
       $line = $port.ReadLine().TrimEnd("`r");
