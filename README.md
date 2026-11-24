@@ -1,24 +1,15 @@
 # Model-Based Field-Oriented Control (FOC) for PMSM Motor
-### Target-Validated on STM32F407VET6 (ARM Cortex-M4F @ 168 MHz)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Build & Test](https://img.shields.io/badge/Host%20Test-Passing-brightgreen.svg)](#5-host-unit-testing--model-parity)
-[![Target](https://img.shields.io/badge/Target-STM32F407VET6-orange.svg)](#1-hardware--system-architecture)
-[![PWM Frequency](https://img.shields.io/badge/PWM-20%20kHz%20Center--Aligned-red.svg)](#1-hardware--system-architecture)
-[![ISR Execution](https://img.shields.io/badge/ISR%20Load-11.0%25%20Max-success.svg)](#4-measured-performance--hardware-benchmarks)
+## Executive Summary
 
----
-
-## 📌 Executive Summary
-
-This repository contains an end-to-end implementation of a **cascaded Field-Oriented Control (FOC)** system for a surface-mounted Permanent Magnet Synchronous Motor (PMSM). The control pipeline—encompassing Clarke/Park transformations, $d$-$q$ axis PI current controllers with dynamic anti-windup, speed PI regulation, and Space Vector Pulse Width Modulation (SVPWM)—was modeled and tuned in **MATLAB/Simulink**, ported to a **standalone single-precision C99 library**, and **target-validated in real time on an STM32F407VET6 microcontroller**.
+This repository contains an end-to-end implementation of a **cascaded Field-Oriented Control (FOC)** system for a surface-mounted Permanent Magnet Synchronous Motor (PMSM). The control pipeline—encompassing Clarke/Park transformations, $d$ - $q$ axis PI current controllers with dynamic anti-windup, speed PI regulation, and Space Vector Pulse Width Modulation (SVPWM)—was modeled and tuned in **MATLAB/Simulink**, ported to a **standalone single-precision C99 library**, and **target-validated in real time on an STM32F407VET6 microcontroller**.
 
 > ⚠️ **Validation Scope & Engineering Honesty:**  
-> Closed-loop control execution was target-validated on real hardware using an **on-chip discrete PMSM plant model** running inside the $20\text{ kHz}$ ADC interrupt routine. **No physical 3-phase inverter or electric motor was connected** (Optional Hardware Extension B9 not populated). Real micro-architectural parameters—including hardware PWM generation, complementary output dead-time, injected ADC triggering, cycle-accurate FPU execution timing, and asynchronous hardware break protection—were fully verified on physical silicon.
+> Closed-loop control execution was target-validated on real hardware using an **on-chip discrete PMSM plant model** running inside the $20\text{ kHz}$ ADC interrupt routine. **No physical 3-phase inverter or electric motor was connected**. Real micro-architectural parameters—including hardware PWM generation, complementary output dead-time, injected ADC triggering, cycle-accurate FPU execution timing, and asynchronous hardware break protection—were fully verified on physical hardware.
 
 ---
 
-## 🗂 Architecture & System Overview
+## Architecture & System Overview
 
 ```text
                +----------------------------------------------------------------------------------+
@@ -47,7 +38,7 @@ This repository contains an end-to-end implementation of a **cascaded Field-Orie
                                                                              - PB12 (TIM1_BKIN Switch)
 ```
 
-### Key Engineering Features
+### System Features
 1. **Model-to-Code Pipeline:** Continuous-time physical modeling in Simulink $\rightarrow$ discretized C99 implementation with explicit single-precision zero-order hold ($T_s = 50\ \mu\text{s}$).
 2. **Deterministic Timing Execution:** $20\text{ kHz}$ current loops timed via hardware `TIM1` update event and `ADC1` injected triggers.
 3. **Hardware Fail-Safe Over-Current Protection:** Asynchronous shutoff of all PWM outputs triggered via `TIM1_BKIN` (`PB12`), operating independently of the CPU core state.
@@ -55,7 +46,7 @@ This repository contains an end-to-end implementation of a **cascaded Field-Orie
 
 ---
 
-## 🛠 Plant Parameters & Control Specifications
+## Plant Parameters & Control Specifications
 
 The assumed motor parameters reflect a typical low-voltage surface-mounted PMSM:
 
@@ -74,7 +65,7 @@ The assumed motor parameters reflect a typical low-voltage surface-mounted PMSM:
 
 ---
 
-## 📊 Measured Performance & Hardware Benchmarks
+## Measured Performance & Hardware Benchmarks
 
 ### 1. Real-Time ISR Execution Timing (`DWT->CYCCNT`)
 Measured using the ARM Cortex-M4 Data Watchpoint and Trace (`DWT`) cycle counter at $168\text{ MHz}$ core clock (`-O2` optimization):
@@ -99,7 +90,7 @@ Safety protection verified via external hardware switch pulling `PB12` (`TIM1_BK
 
 ---
 
-## 🎯 Host Unit Testing & Model Parity
+## Host Unit Testing & Model Parity
 
 A host-based test harness (`make test` via GCC) verifies parity between the discrete MATLAB/Simulink reference model and the target C99 implementation across a $3,001$-step ($0.15\text{ s}$) transient scenario ($150\text{ rad/s}$ speed step at $0.01\text{ s}$, $0.10\text{ N}\cdot\text{m}$ load torque step at $0.08\text{ s}$):
 
@@ -118,39 +109,7 @@ Current Error: [||||||||||||||||||||||||||||||||||||||||] Max: 0.000022 A      (
 Voltage Error: [||||||||||||||||||||||||||||||||||||||||] Max: 0.000083 V      (PASS)
 ```
 
----
-
-## 📁 Repository Structure
-
-```text
-Model-Based Field-Oriented Control (FOC) for PMSM Motor/
-├── docs/                                  # Technical specifications & requirement definitions
-│   ├── plant_model.md                     # Motor differential equations & discretized state space
-│   └── requirements.md                    # System functional & timing requirement specifications
-├── evidence/                              # Target validation artifacts & test reports
-│   ├── b2_step_responses.png              # MATLAB step response dynamic performance plots
-│   ├── b3_host_test_log.txt               # Automated C99 unit test execution log
-│   ├── b6_simulink_vs_stm32_overlay.svg   # 3-Panel Target vs. Simulink overlay comparison
-│   ├── b6_target_vs_ref_report.txt        # Full-scale numerical parity error report
-│   ├── c_closed_loop_trace.csv            # Host reference golden trace dataset
-│   └── stm32_hil_trace.csv                # Hardware UART telemetry capture (301 samples)
-├── firmware/                              # Embedded C target implementation
-│   └── foc-pmsm/
-│       ├── Core/Inc/                      # FOC & Plant headers (foc_math.h, foc_hw.h, pmsm_plant.h)
-│       ├── Core/Src/                      # FOC math logic, hardware driver, & ISR handler
-│       └── foc-pmsm.ioc                   # STM32CubeMX hardware peripheral configuration
-├── simulink/                              # Model-Based Design assets
-│   ├── foc_pmsm_r2018.slx                 # Simulink FOC system simulation model
-│   ├── init_foc_params.m                  # Script initializing parameters & controller gains
-│   └── plot_and_export_b2.m               # Verification plot generation & CSV export utility
-└── test/                                  # Host validation harness
-    ├── test_foc.c                         # Unit testing suite comparing C lib vs CSV traces
-    └── Makefile                           # Host GCC build & execution configuration
-```
-
----
-
-## 🚀 How to Build & Reproduce
+## How to Build & Reproduce
 
 ### 1. Host C99 Unit Test Suite (Linux / WSL)
 Execute the host validation suite against the Simulink golden reference trace:
@@ -170,12 +129,4 @@ make test
 2. Wire a physical switch between `PB12` (`TIM1_BKIN`) and `GND`.
 3. Press **Reset** on the board to stream the $301$-sample HIL trace to your terminal.
 4. Close the switch to observe immediate hardware latching (`BDTR.MOE = 0`).
-
 ---
-
-## 📜 License & Acknowledgments
-
-Developed as part of the **Powertrain Embedded Lab Portfolio**. Designed following automotive software practices (ASPICE process traceability, ISO 26262 functional safety break path principles).
-
-**Author:** Oussama Bouzakoura  
-**Contact:** [LinkedIn](https://linkedin.com/in/oussamabouzakoura) | [Email](mailto:bouzakouraoussama@gmail.com)# Model-Based-Field-Oriented-Control-FOC-for-PMSM-Motor
