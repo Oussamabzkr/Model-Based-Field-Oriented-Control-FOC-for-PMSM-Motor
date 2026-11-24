@@ -1,17 +1,50 @@
-# Project B — PMSM Plant Model & Reference Frame Conventions
+# PMSM Plant Model & Reference Frame Conventions
 
 ## 1. Coordinate Frame & Transformation Conventions
-To guarantee bit-exact consistency between the Simulink model (Step B2), the host-tested C library (Step B3), and the STM32F407 target firmware (Step B5), all modules adhere to the following conventions:
+To guarantee bit-exact consistency between the Simulink model, the host-tested C library, and the STM32F407 target firmware, all modules adhere to the following conventions:
 
 1. **Alignment:** At electrical rotor angle $\theta_e = 0\text{ rad}$, the rotor permanent magnet $d$-axis is aligned with the magnetic axis of stator phase $a$.
 2. **Balanced 3-Phase Assumption:** $i_a + i_b + i_c = 0$, allowing phase $c$ current to be reconstructed as $i_c = -(i_a + i_b)$.
 3. **Amplitude-Invariant Clarke Transform ($abc \rightarrow \alpha\beta$):**
-   $$\begin{bmatrix} i_\alpha \\ i_\beta \end{bmatrix} = \begin{bmatrix} 1 & 0 \\ \frac{1}{\sqrt{3}} & \frac{2}{\sqrt{3}} \end{bmatrix} \begin{bmatrix} i_a \\ i_b \end{bmatrix}$$
+```math
+$$
+\begin{bmatrix}
+i_\alpha \\
+i_\beta
+\end{bmatrix}
+=
+\begin{bmatrix}
+1 & 0 \\
+\frac{1}{\sqrt{3}} & \frac{2}{\sqrt{3}}
+\end{bmatrix}
+\begin{bmatrix}
+i_a \\
+i_b
+\end{bmatrix}
+$$
+```
 4. **Park Transform ($\alpha\beta \rightarrow dq$):**
-   $$\begin{bmatrix} i_d \\ i_q \end{bmatrix} = \begin{bmatrix} \cos\theta_e & \sin\theta_e \\ -\sin\theta_e & \cos\theta_e \end{bmatrix} \begin{bmatrix} i_\alpha \\ i_\beta \end{bmatrix}$$
+```math
+$$
+\begin{bmatrix}
+i_d \\
+i_q
+\end{bmatrix}
+=
+\begin{bmatrix}
+\cos\theta_e & \sin\theta_e \\
+-\sin\theta_e & \cos\theta_e
+\end{bmatrix}
+\begin{bmatrix}
+i_\alpha \\
+i_\beta
+\end{bmatrix}
+$$
+```
 5. **Inverse Park Transform ($dq \rightarrow \alpha\beta$):**
-   $$\begin{bmatrix} v_\alpha \\ v_\beta \end{bmatrix} = \begin{bmatrix} \cos\theta_e & -\sin\theta_e \\ \sin\theta_e & \cos\theta_e \end{bmatrix} \begin{bmatrix} v_d \\ v_q \end{bmatrix}$$
-
+```math
+$$\begin{bmatrix} v_\alpha \\ v_\beta \end{bmatrix} = \begin{bmatrix} \cos\theta_e & -\sin\theta_e \\ \sin\theta_e & \cos\theta_e \end{bmatrix} \begin{bmatrix} v_d \\ v_q \end{bmatrix}$$
+```
 ---
 
 ## 2. Continuous-Time PMSM & Ideal Inverter Equations
@@ -43,7 +76,7 @@ $$\omega_e = p\,\omega_m, \qquad \frac{d\theta_e}{dt} = \omega_e \pmod{2\pi}$$
 
 ---
 
-## 3. Discretization for On-Chip Plant Simulation (Step B5)
+## 3. Discretization for On-Chip Plant Simulation
 When running on the STM32F407, the plant state vector $\mathbf{x} = [i_d, i_q, \omega_m, \theta_e]^T$ is updated once per PWM period ($T_s = 50\ \mu\text{s}$) using Forward Euler integration in a separate, lower-priority step outside the FOC controller ISR timing window:
 
 $$i_d[k+1] = i_d[k] + \frac{T_s}{L_d} \left( v_d[k] - R_s i_d[k] + \omega_e[k] L_q i_q[k] \right)$$
